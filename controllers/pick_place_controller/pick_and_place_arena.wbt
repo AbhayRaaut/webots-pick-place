@@ -1,0 +1,152 @@
+#VRML_SIM R2025a utf8
+WorldInfo { basicTimeStep 16 }
+Viewpoint {
+  orientation 0.25 0.93 0.26 1.18
+  position 3.4 -4.2 3.0
+}
+TexturedBackground { }
+TexturedBackgroundLight { }
+RectangleArena {
+  floorSize 3.2 2.4
+  wallHeight 0.18
+  wallThickness 0.04
+}
+# Colored floor markers
+Solid {
+  translation 0.95 -0.62 0.006
+  children [
+    Shape { appearance PBRAppearance { baseColor 0.05 0.65 0.18 roughness 0.8 } geometry Box { size 0.48 0.42 0.008 } }
+    Shape { appearance PBRAppearance { baseColor 0.72 0.78 0.72 } geometry Box { size 0.34 0.28 0.012 } }
+  ]
+  name "pickup_zone"
+  boundingObject Box { size 0.48 0.42 0.008 }
+  locked TRUE
+}
+Solid {
+  translation 0.95 0.62 0.006
+  children [
+    Shape { appearance PBRAppearance { baseColor 0.05 0.22 0.85 roughness 0.8 } geometry Box { size 0.48 0.42 0.008 } }
+    Shape { appearance PBRAppearance { baseColor 0.72 0.78 0.72 } geometry Box { size 0.34 0.28 0.012 } }
+  ]
+  name "dropoff_zone"
+  boundingObject Box { size 0.48 0.42 0.008 }
+  locked TRUE
+}
+# Pick-up cube
+Solid {
+  translation 0.95 -0.62 0.055
+  children [
+    Shape { appearance PBRAppearance { baseColor 1 0.78 0.02 roughness 0.35 } geometry Box { size 0.12 0.12 0.11 } }
+  ]
+  name "yellow_cube"
+  contactMaterial "default"
+  boundingObject Box { size 0.12 0.12 0.11 }
+  physics Physics { density -1 mass 0.12 }
+}
+# Robot: q1 yaw, q2 shoulder pitch, q3 vertical slider, and two jaw sliders.
+Robot {
+  translation 0 0 0
+  rotation 0 0 1 0
+  name "PickAndPlaceRobot"
+  controller "pick_place_controller"
+  children [
+    Shape {
+      appearance PBRAppearance { baseColor 0.12 0.14 0.18 metalness 0.65 roughness 0.28 }
+      geometry Cylinder { radius 0.22 height 0.12 }
+    }
+    HingeJoint {
+      jointParameters HingeJointParameters { axis 0 0 1 anchor 0 0 0.12 }
+      device [
+        RotationalMotor { name "q1_base_rotation" maxVelocity 1.2 minPosition -3.14 maxPosition 3.14 maxTorque 60 }
+        PositionSensor { name "q1_sensor" }
+      ]
+      endPoint Solid {
+        translation 0 0 0.12
+        children [
+          Shape {
+            appearance PBRAppearance { baseColor 0.72 0.75 0.8 metalness 0.7 }
+            geometry Cylinder { radius 0.13 height 0.32 }
+          }
+          # Shoulder pivot and upper arm
+          HingeJoint {
+            jointParameters HingeJointParameters { axis 0 1 0 anchor 0 0 0.30 }
+            device [
+              RotationalMotor { name "q2_shoulder" maxVelocity 1.0 minPosition -1.1 maxPosition 1.1 maxTorque 45 }
+              PositionSensor { name "q2_sensor" }
+            ]
+            endPoint Solid {
+              translation 0 0 0.30
+              children [
+                Shape {
+                  appearance PBRAppearance { baseColor 0.82 0.84 0.88 metalness 0.65 }
+                  geometry Box { size 0.72 0.11 0.11 }
+                }
+                # distal wrist at end of arm
+                SliderJoint {
+                  jointParameters JointParameters { axis 0 0 1 minStop -0.35 maxStop 0.12 }
+                  device [
+                    LinearMotor { name "q3_vertical_lift" maxVelocity 0.35 minPosition -0.35 maxPosition 0.12 maxForce 35 }
+                    PositionSensor { name "q3_sensor" }
+                  ]
+                  endPoint Solid {
+                    translation 0.38 0 0
+                    children [
+                      Shape {
+                        appearance PBRAppearance { baseColor 0.16 0.18 0.22 metalness 0.6 }
+                        geometry Cylinder { radius 0.075 height 0.10 }
+                      }
+                      # Gripper palm
+                      Shape {
+                        appearance PBRAppearance { baseColor 0.24 0.27 0.31 metalness 0.5 }
+                        geometry Box { size 0.18 0.20 0.055 }
+                      }
+                      # Left jaw
+                      SliderJoint {
+                        jointParameters JointParameters { axis 0 1 0 minStop 0 maxStop 0.09 }
+                        device [ LinearMotor { name "left_jaw" maxVelocity 0.15 maxForce 15 } ]
+                        endPoint Solid {
+                          translation 0.02 -0.09 -0.055
+                          children [
+                            Shape { appearance PBRAppearance { baseColor 0.08 0.09 0.11 metalness 0.55 } geometry Box { size 0.16 0.035 0.12 } }
+                          ]
+                          name "left_gripper_jaw"
+                          boundingObject Box { size 0.16 0.035 0.12 }
+                          physics Physics { mass 0.04 }
+                        }
+                      }
+                      # Right jaw
+                      SliderJoint {
+                        jointParameters JointParameters { axis 0 1 0 minStop 0 maxStop 0.09 }
+                        device [ LinearMotor { name "right_jaw" maxVelocity 0.15 maxForce 15 } ]
+                        endPoint Solid {
+                          translation 0.02 0.09 -0.055
+                          children [
+                            Shape { appearance PBRAppearance { baseColor 0.08 0.09 0.11 metalness 0.55 } geometry Box { size 0.16 0.035 0.12 } }
+                          ]
+                          name "right_gripper_jaw"
+                          boundingObject Box { size 0.16 0.035 0.12 }
+                          physics Physics { mass 0.04 }
+                        }
+                      }
+                    ]
+                    name "gripper_wrist"
+                    boundingObject Box { size 0.20 0.22 0.12 }
+                    physics Physics { mass 0.22 }
+                  }
+                }
+              ]
+              name "upper_arm"
+              boundingObject Box { size 0.78 0.13 0.13 }
+              physics Physics { mass 0.65 }
+            }
+          }
+        ]
+        name "rotating_turret"
+        boundingObject Cylinder { radius 0.15 height 0.34 }
+        physics Physics { mass 1.0 }
+      }
+    }
+  ]
+  boundingObject Cylinder { radius 0.22 height 0.12 }
+  physics Physics { mass 2.0 }
+}
